@@ -2,8 +2,10 @@ import React from 'react'
 import { prisma } from '@/lib/db'
 import { getAuthSession } from '@/lib/nextauth'
 import { redirect } from 'next/navigation'
-import { File, LayoutDashboard, ListChecks, Share } from 'lucide-react'
+import { File, LayoutDashboard, ListChecks, Share, GraduationCap } from 'lucide-react'
+import Link from 'next/link'
 import { IconBadge } from '@/components/icon-badge'
+import { Button } from '@/components/ui/button'
 import { TitleForm } from './_components/title-form'
 import { DescriptionForm } from './_components/description-form'
 import { ImageForm } from './_components/image-form'
@@ -77,6 +79,12 @@ const CollectionIdPage = async (props : {
             Complete collection details to start adding cards. Progress {progress}
           </span>
         </div>
+        <Button asChild>
+          <Link href={`/flashcard/collections/${collection.id}/review`}>
+            <GraduationCap className="h-4 w-4 mr-2" />
+            Study now
+          </Link>
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-16">

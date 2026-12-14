@@ -4,6 +4,7 @@ import { getAuthSession } from '@/lib/nextauth'
 import { redirect } from 'next/navigation'
 import CreateFlashCard from './_components/CreateFlashCard'
 import HistoryCard from './_components/HistoryCard'
+import DueTodayCard from './_components/DueTodayCard'
 import TrendingTopics from './_components/TrendingTopics'
 import RecentActivities from './_components/RecentActivities'
 import CreateQuiz from './_components/CreateQuiz'
@@ -41,6 +42,24 @@ const page = async (props: Props) => {
   // Prepare data for HistoryCard
   const totalCollections = collections.length
 
+  // Due today: everything the review queue would serve — never-studied cards
+  // (null dueAt) plus anything scheduled for now or earlier.
+  const endOfToday = new Date()
+  endOfToday.setHours(23, 59, 59, 999)
+  const dueWhere = {
+    collection: { userId: session.user.id },
+    OR: [{ dueAt: null }, { dueAt: { lte: endOfToday } }],
+  }
+  const [dueCount, earliestDue] = await Promise.all([
+    prisma.flashcard.count({ where: dueWhere }),
+    // Earliest-due card drives the “start here” link into the review session.
+    prisma.flashcard.findFirst({
+      where: dueWhere,
+      orderBy: { dueAt: { sort: 'asc', nulls: 'first' } },
+      select: { collection: { select: { id: true, title: true } } },
+    }),
+  ])
+
   // Prepare data for RecentActivities (top 5)
   const recentCollections = collections.slice(0, 5)
 
@@ -74,6 +93,10 @@ const page = async (props: Props) => {
 
         <div className = "grid gap-4 mt-4 md:grid-cols-2">
           <CreateFlashCard />
+          <DueTodayCard
+            dueCount={dueCount}
+            earliestCollection={earliestDue?.collection ?? null}
+          />
           <HistoryCard totalCollections={totalCollections} />
         </div>
 
