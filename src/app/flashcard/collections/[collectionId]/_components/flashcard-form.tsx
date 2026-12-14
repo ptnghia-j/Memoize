@@ -68,11 +68,11 @@ export const FlashcardForm = ({ initialData, collectionId} : FlashcardFormProps)
     }
   }
 
-  const onReorder = async (updateData: { id: string; position: number }[]) => {
+  const onReorder = async (flashcardIds: string[]) => {
     try {
       setIsUpdating(true);
       await axios.put(`/api/collections/${collectionId}/flashcards/reorder`, {
-        list: updateData
+        flashcardIds
       });
       toast.success("Flashcard reordered");
       router.refresh();

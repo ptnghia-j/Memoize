@@ -18,6 +18,17 @@ const ChapterIdPage = async (props: {
     return redirect("/");
   }
 
+  const collection = await prisma.collection.findUnique({
+    where: {
+      id: params.collectionId,
+      userId: session.user.id,
+    },
+  });
+
+  if (!collection) {
+    return redirect("/");
+  }
+
   const flashcard = await prisma.flashcard.findUnique({
     where: {
       id: params.flashcardId,
@@ -55,7 +66,7 @@ const ChapterIdPage = async (props: {
         <div className="flex items-center justify-between">
           <div className="w-full">
             <Link
-              href={`/teacher/courses/${params.collectionId}`}
+              href={`/flashcard/collections/${params.collectionId}`}
               className="flex items-center text-sm hover:opacity-75 transition mb-6"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />

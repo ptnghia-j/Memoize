@@ -12,11 +12,10 @@ import { Grip, Pencil } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { set } from "zod";
 
 interface FlashcardsListProps {
   items: Flashcard[];
-  onReorder: (updateData: { id: string; position: number }[]) => void;
+  onReorder: (flashcardIds: string[]) => void;
   onEdit: (id: string) => void;
 };
 
@@ -42,23 +41,14 @@ export const FlashcardsList = ({
   const onDragEnd = (result: DropResult) => {
     if (!result.destination) return;
 
-    const items = Array.from(flashcards);
-    const [reorderedItem] = items.splice(result.source.index, 1);
-    items.splice(result.destination.index, 0, reorderedItem);
+    const reorderedItems = Array.from(flashcards);
+    const [reorderedItem] = reorderedItems.splice(result.source.index, 1);
+    reorderedItems.splice(result.destination.index, 0, reorderedItem);
 
-    const startIndex = Math.min(result.source.index, result.destination.index);
-    const endIndex = Math.max(result.source.index, result.destination.index);
+    setFlashcards(reorderedItems);
 
-    const updatedFlashcards = items.slice(startIndex, endIndex + 1);
-
-    setFlashcards(items);
-
-    const bulkUpdateData = updatedFlashcards.map((flashcard) => ({
-      id: flashcard.id,
-      position: items.findIndex((item) => item.id === flashcard.id)
-    }));
-
-    onReorder(bulkUpdateData);
+    // Send the ids in final order; the server derives positions from it.
+    onReorder(reorderedItems.map((flashcard) => flashcard.id));
   }
 
   if (!isMounted) {
