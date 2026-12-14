@@ -19,6 +19,9 @@ const AI_THINK_SECONDS = 0.4;
 
 export async function ticTacToe(k: KAPLAYCtx) {
   colorizeBackground({ k, r: 34, g: 32, b: 52 });
+  // the world's per-frame light() polygons can land in this scene when the
+  // switch happens mid-update; drop them so the board is readable
+  k.destroyAll("light");
   k.camScale(k.vec2(1, 1));
   k.camPos(k.vec2(k.width() / 2, k.height() / 2));
 
