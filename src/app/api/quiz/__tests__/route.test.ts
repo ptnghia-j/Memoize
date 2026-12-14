@@ -1,5 +1,22 @@
 /** @jest-environment node */
 import { POST } from "../route";
+import { getAuthSession } from "@/lib/nextauth";
+import { prisma } from "@/lib/db";
+
+jest.mock("@/lib/nextauth", () => ({
+  getAuthSession: jest.fn(),
+}));
+
+const mockFlashcardFindMany = jest.fn();
+jest.mock("@/lib/db", () => ({
+  prisma: {
+    flashcard: {
+      findMany: (...args: unknown[]) => mockFlashcardFindMany(...args),
+    },
+  },
+}));
+
+const mockGetAuthSession = getAuthSession as jest.Mock;
 
 function makeRequest(body: Record<string, unknown>) {
   return new Request("http://localhost/api/quiz", {
@@ -9,58 +26,111 @@ function makeRequest(body: Record<string, unknown>) {
   });
 }
 
-function mockTriviaApi(results: unknown[]) {
-  return jest.fn().mockResolvedValue({
-    ok: true,
-    json: () => Promise.resolve({ response_code: 0, results }),
-  });
-}
+const OWNED_CARDS = [
+  { id: "f1", front: "Capital of France?", back: "Paris" },
+  { id: "f2", front: "Capital of Japan?", back: "Tokyo" },
+  { id: "f3", front: "Capital of Italy?", back: "Rome" },
+  { id: "f4", front: "Capital of Spain?", back: "Madrid" },
+  { id: "f5", front: "Capital of Peru?", back: "Lima" },
+];
 
 describe("POST /api/quiz", () => {
-  afterEach(() => {
-    jest.restoreAllMocks();
+  beforeEach(() => {
+    jest.resetAllMocks();
+    mockGetAuthSession.mockResolvedValue({ user: { id: "user-1" } });
+    mockFlashcardFindMany.mockResolvedValue(OWNED_CARDS);
   });
 
-  it("decodes questions containing a bare % without throwing", async () => {
-    const questionWithBarePercent = "50% of 100 is what?";
-    global.fetch = mockTriviaApi([
-      {
-        question: questionWithBarePercent,
-        correct_answer: "100%",
-        incorrect_answers: ["50%"],
-        category: "Math",
-        difficulty: "easy",
-      },
-    ]) as unknown as typeof fetch;
+  it("returns 401 without a session", async () => {
+    mockGetAuthSession.mockResolvedValue(null);
 
-    const res = await POST(makeRequest({ amount: 1 }));
+    const res = await POST(makeRequest({}));
+
+    expect(res.status).toBe(401);
+    expect(mockFlashcardFindMany).not.toHaveBeenCalled();
+  });
+
+  it("scopes card lookup to the session user's collections", async () => {
+    const res = await POST(makeRequest({}));
+
+    expect(res.status).toBe(200);
+    expect(mockFlashcardFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          collection: { userId: "user-1" },
+        },
+      })
+    );
+  });
+
+  it("passes a requested collectionId into the owner-scoped where clause", async () => {
+    await POST(makeRequest({ collectionId: "c1abcdefghij234567890" }));
+
+    expect(mockFlashcardFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          collection: { userId: "user-1", id: "c1abcdefghij234567890" },
+        },
+      })
+    );
+  });
+
+  it("returns an empty question list for a collection the user does not own", async () => {
+    // Ownership is enforced by the where clause: another user's collection
+    // matches no rows, so the same empty answer as an empty collection.
+    mockFlashcardFindMany.mockResolvedValue([]);
+
+    const res = await POST(makeRequest({ collectionId: "c1zzzzzzzzzzzzzzzzzzzz" }));
 
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(json.questions).toHaveLength(1);
-    // Malformed percent escapes degrade to the entity-replaced raw string.
-    expect(json.questions[0].question).toBe(questionWithBarePercent);
-    expect(json.questions[0].category).toBe("Math");
+    expect(json.questions).toEqual([]);
   });
 
-  it("decodes HTML entities in answers", async () => {
-    global.fetch = mockTriviaApi([
-      {
-        question: "He said &quot;hello&quot;",
-        correct_answer: "A &amp; B",
-        incorrect_answers: ["C &#039; D"],
-        category: "Science &amp; Nature",
-        difficulty: "easy",
-      },
-    ]) as unknown as typeof fetch;
-
-    const res = await POST(makeRequest({ amount: 1 }));
+  it("generates questions from the user's real cards", async () => {
+    const res = await POST(makeRequest({}));
 
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(json.questions[0].question).toBe('He said "hello"');
-    expect(json.questions[0].answer).toBe("A & B");
-    // The category chip renders plain text, so its entity must be decoded.
-    expect(json.questions[0].category).toBe("Science & Nature");
+    expect(json.questions).toHaveLength(5);
+
+    const fronts = json.questions.map((q: { question: string }) => q.question);
+    expect(fronts).toContain("Capital of France?");
+
+    for (const q of json.questions) {
+      expect(q.options).toHaveLength(4);
+      expect(q.options).toContain(q.answer);
+      // Distractors come from the other cards' backs, never from thin air.
+      const others = OWNED_CARDS.filter((c) => c.back !== q.answer).map(
+        (c) => c.back
+      );
+      for (const option of q.options) {
+        if (option !== q.answer) {
+          expect(others).toContain(option);
+        }
+      }
+    }
+  });
+
+  it("returns 400 for unexpected fields (strict schema)", async () => {
+    const res = await POST(makeRequest({ amount: 10 }));
+
+    expect(res.status).toBe(400);
+    expect(mockFlashcardFindMany).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 for a malformed collectionId", async () => {
+    const res = await POST(makeRequest({ collectionId: "not-a-cuid" }));
+
+    expect(res.status).toBe(400);
+    expect(mockFlashcardFindMany).not.toHaveBeenCalled();
+  });
+
+  it("returns 500 when the database query fails", async () => {
+    mockFlashcardFindMany.mockRejectedValue(new Error("db down"));
+
+    const res = await POST(makeRequest({}));
+
+    expect(res.status).toBe(500);
   });
 });

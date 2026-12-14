@@ -1,76 +1,53 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getAuthSession } from "@/lib/nextauth";
+import { prisma } from "@/lib/db";
+import { generateQuizQuestions } from "@/lib/quiz";
 
-// Open Trivia DB returns HTML-encoded strings. decodeURIComponent throws on a
-// stray "%", so degrade to the entity-replaced raw string instead.
-function decodeTriviaText(raw: string): string {
-  const entityReplaced = raw
-    .replace(/&quot;/g, '"')
-    .replace(/&#039;/g, "'")
-    .replace(/&amp;/g, '&');
-  try {
-    return decodeURIComponent(entityReplaced);
-  } catch {
-    return entityReplaced;
-  }
-}
+const quizRequestSchema = z
+  .object({
+    // Omit collectionId to quiz across all of the user's collections.
+    collectionId: z.string().cuid().optional(),
+  })
+  .strict();
 
+// Quiz questions come from the signed-in user's own flashcards: question =
+// card front, correct answer = card back, distractors = other cards' backs.
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { amount = 5, category = "" } = body;
+    const session = await getAuthSession();
 
-    // Open Trivia DB API URL
-    let apiUrl = `https://opentdb.com/api.php?amount=${amount}&type=multiple`;
-    if (category) {
-      apiUrl += `&category=${category}`;
+    if (!session?.user) {
+      return new NextResponse("Unauthorized", { status: 401 });
     }
 
-    const response = await fetch(apiUrl);
-    
-    if (!response.ok) {
-      throw new Error(`Failed to fetch questions: ${response.statusText}`);
-    }
-
-    const data = await response.json();
-    
-    if (data.response_code !== 0) {
-      throw new Error(`API returned response code ${data.response_code}`);
-    }
-
-    // Format the questions for the frontend
-    const formattedQuestions = data.results.map((q: any) => {
-      const question = decodeTriviaText(q.question);
-      const correctAnswer = decodeTriviaText(q.correct_answer);
-      const incorrectAnswers = q.incorrect_answers.map((a: string) => decodeTriviaText(a));
-
-      // Mix options randomly
-      const options = [...incorrectAnswers, correctAnswer].sort(() => Math.random() - 0.5);
-
-      return {
-        question,
-        options,
-        answer: correctAnswer,
-        // Rendered as plain text now, so entities must be decoded here.
-        category: decodeTriviaText(q.category),
-        difficulty: q.difficulty,
-      };
-    });
-
-    return NextResponse.json({
-      questions: formattedQuestions
-    }, { status: 200 });
-
-  } catch (error) {
-    if (error instanceof Error) {
+    const body = await req.json().catch(() => ({}));
+    const parsed = quizRequestSchema.safeParse(body);
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: error.message },
-        { status: 500 }
+        { error: "Invalid fields", fieldErrors: parsed.error.flatten().fieldErrors },
+        { status: 400 }
       );
     }
-    // Never fall through silently — always answer the client.
-    return NextResponse.json(
-      { error: "Unknown error" },
-      { status: 500 }
-    );
+
+    const { collectionId } = parsed.data;
+    const cards = await prisma.flashcard.findMany({
+      where: {
+        collection: {
+          userId: session.user.id,
+          ...(collectionId ? { id: collectionId } : {}),
+        },
+      },
+      select: { id: true, front: true, back: true },
+    });
+
+    // A collectionId that does not exist or belongs to another user yields no
+    // cards — same empty answer as an empty collection, never a leak.
+    const questions = generateQuizQuestions(cards, Date.now() % 2 ** 31);
+
+    return NextResponse.json({ questions }, { status: 200 });
+  } catch (error) {
+    console.log("[QUIZ]", error);
+    return new NextResponse("Internal Error", { status: 500 });
   }
 }
