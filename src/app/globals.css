@@ -219,3 +219,69 @@
     opacity: 1;
   }
 }
+
+/* 3D app shell (OD-1 D3): navbar, sidebar and content panels on a subtle stage.
+   Depth is self-contained per element (the perspective() function inside each
+   transform) so no ancestor carries perspective — an ancestor transform or
+   perspective would turn the fixed navbar/sidebar into containing-block victims
+   and un-fix them. Values match the flip-card scene above for visual consistency.
+   With prefers-reduced-motion everything collapses to a simple fade. */
+.shell-navbar {
+  transform: perspective(1000px) translateZ(16px);
+}
+
+.shell-sidebar-rail {
+  transform: perspective(1000px) rotateY(2deg);
+  transform-origin: left center;
+}
+
+.shell-panel-enter {
+  animation: shell-panel-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top center;
+}
+
+@keyframes shell-panel-in {
+  from {
+    opacity: 0;
+    transform: perspective(1000px) translateZ(-64px) rotateX(1.5deg);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1000px) translateZ(0) rotateX(0deg);
+  }
+}
+
+@keyframes shell-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Below 700px the stage flattens to 2D: no depth transforms, fade transitions
+   only — light enough to hold 60fps on mid-range phones. */
+@media (max-width: 699.98px) {
+  .shell-navbar,
+  .shell-sidebar-rail {
+    transform: none;
+  }
+
+  .shell-panel-enter {
+    animation: shell-fade-in 0.3s ease both;
+  }
+}
+
+/* Reduced motion: same collapse, for every viewport. Declared after the mobile
+   block so it wins when both apply. */
+@media (prefers-reduced-motion: reduce) {
+  .shell-navbar,
+  .shell-sidebar-rail {
+    transform: none;
+  }
+
+  .shell-panel-enter {
+    animation: shell-fade-in 0.3s ease both;
+  }
+}

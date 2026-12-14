@@ -1,34 +1,41 @@
 "use client"
 import React from 'react'
-import { Compass, Image, Layout } from "lucide-react";
+import { Compass, Gamepad2, Image, LayoutDashboard, Library } from "lucide-react";
 import { SidebarItem } from './sidebar-item'
 
-type Props = {}
-
-const guestRoutes = [
+const appRoutes = [
   {
-    icon: Layout,
-    label: "Card Dashboard",
-    href: "/flashcard",
+    icon: LayoutDashboard,
+    label: "Dashboard",
+    href: "/dashboard",
+  },
+  {
+    icon: Library,
+    label: "Collections",
+    href: "/flashcard/collections",
   },
   {
     icon: Compass,
-    label: "Browse Cards",
-    href: "/flashcard/search",
+    label: "Quiz",
+    href: "/quiz",
   },
   {
     icon: Image,
     label: "Image Gallery",
     href: "/flashcard/generatedImages",
-  }
+  },
+  {
+    icon: Gamepad2,
+    label: "Games",
+    href: "/games",
+  },
 ]
 
-export const SidebarRoutes = (props: Props) => {
-  const routes = guestRoutes;
+export const SidebarRoutes = () => {
   return (
     <div className="flex flex-col w-full">
-      {routes.map((route) => (
-        <SidebarItem 
+      {appRoutes.map((route) => (
+        <SidebarItem
           key={route.href}
           icon={route.icon}
           label={route.label}
