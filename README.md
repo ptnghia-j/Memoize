@@ -15,8 +15,8 @@ This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next
 ### Detail Functionalities [to be updated]
 As of version 0.0.1 a (fractional) work-in-progress deliverables. In this version,
 1. User can sign in and authenticate with Google
-2. User can generate AI images using OpenAI's DallE GPT 3.5 model
-3. User can browse around the game world map (with day and night functions)
+2. User can generate AI images using OpenAI's DALL·E image model
+3. User can browse around the game world map
 4. User can upload and create cards (not yet able to fully see them)
 5. Routing between tabs and game world map has been implemented to certain expectation
 

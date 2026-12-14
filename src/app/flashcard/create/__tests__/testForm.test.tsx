@@ -1,37 +1,57 @@
-// test filling out form and submit
-import React from "react"
-import { render, fireEvent, screen } from "@testing-library/react"
-import CreateCard from "../page"
-import { act } from "react-dom/test-utils"
+// Tests for the create-collection form
+import React from "react";
+import { render, fireEvent, screen, act } from "@testing-library/react";
+import CreateCard from "../page";
 
-describe('Testing form is handled correctly', () => {
-  const renderComponent = () => render(<CreateCard />)
+const mockPush = jest.fn();
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: mockPush }),
+}));
 
-  const submitMock = jest.fn()
+const mockPost = jest.fn();
+jest.mock("axios", () => ({
+  __esModule: true,
+  default: { post: (...args: unknown[]) => mockPost(...args) },
+}));
+
+jest.mock("react-hot-toast", () => ({
+  __esModule: true,
+  default: { success: jest.fn(), error: jest.fn() },
+}));
+
+describe("Testing form is handled correctly", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockPost.mockResolvedValue({ data: { id: "c1" } });
+  });
 
   it("does not submit if the form is invalid", () => {
-    renderComponent()
-    
-    screen.getByLabelText("Collection name").onsubmit = submitMock
-    fireEvent.click(screen.getByText("Continue"))
-    expect(submitMock).not.toHaveBeenCalled()
-  })
+    render(<CreateCard />);
+
+    // Empty title leaves the submit button disabled, so nothing is posted.
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(mockPost).not.toHaveBeenCalled();
+  });
 
   it("submits if the form is valid", async () => {
-    renderComponent()
-    
-    screen.getByLabelText("Collection name").onsubmit = submitMock
+    render(<CreateCard />);
 
-    await act(() => {
+    await act(async () => {
       fireEvent.change(screen.getByPlaceholderText("My first collection"), {
         target: { value: "My first collection" },
-      })
-    })
+      });
+    });
 
-    setTimeout(() => {
-      fireEvent.click(screen.getByText("Continue"))
-      expect(submitMock).toHaveBeenCalled()
-    }, 500);
-    
-  })
-})
+    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    });
+
+    expect(mockPost).toHaveBeenCalledWith("/api/collections", {
+      title: "My first collection",
+    });
+    expect(mockPush).toHaveBeenCalledWith("/flashcard/collections/c1");
+  });
+});

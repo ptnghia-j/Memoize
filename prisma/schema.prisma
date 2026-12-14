@@ -107,12 +107,3 @@ model Flashcard {
 
   @@index([collectionId])
 }
-
-model StripeCustomer {
-  id            String    @id @default(cuid())
-  userId        String    @unique
-  stripeId      String    @unique
-  
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-}

@@ -92,7 +92,7 @@ export default function QuizPage() {
         <Card className="max-w-md w-full text-center">
           <CardHeader>
             <CardTitle className="text-3xl font-bold">Quiz Completed!</CardTitle>
-            <CardDescription>Here's how you did</CardDescription>
+            <CardDescription>Here&apos;s how you did</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="text-6xl font-bold text-primary mb-4">
@@ -124,9 +124,9 @@ export default function QuizPage() {
               Question {currentQuestionIndex + 1} of {questions.length}
             </span>
           </div>
-          <CardTitle className="text-2xl mt-4 leading-relaxed" 
-            dangerouslySetInnerHTML={{ __html: currentQuestion.question }} 
-          />
+          <CardTitle className="text-2xl mt-4 leading-relaxed">
+            {currentQuestion.question}
+          </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 mt-6">
           {currentQuestion.options.map((option, index) => {
@@ -154,7 +154,7 @@ export default function QuizPage() {
                 disabled={selectedAnswer !== null}
                 onClick={() => handleSelectAnswer(option)}
               >
-                <span dangerouslySetInnerHTML={{ __html: option }} />
+                <span>{option}</span>
               </Button>
             );
           })}

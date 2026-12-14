@@ -13,7 +13,11 @@ const config = {
  
   testEnvironment: 'jest-environment-jsdom',
   preset: 'ts-jest',
-  globals: { fetch }
+  globals: { fetch },
+  // tsconfig has no baseUrl, so next/jest cannot map the "@" alias itself
+  moduleNameMapper: {
+    '^@/(.*)$': '<rootDir>/src/$1',
+  },
 }
  
 // createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async

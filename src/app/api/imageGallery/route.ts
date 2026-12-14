@@ -30,9 +30,13 @@ export async function POST(
       return new NextResponse("Bad Request. resolution are required", { status: 400 })
     }
 
+    // Parse base-10 and clamp server-side: never trust the client's amount.
+    const parsedAmount = parseInt(amount, 10);
+    const clampedAmount = Math.min(5, Math.max(1, Number.isNaN(parsedAmount) ? 1 : parsedAmount));
+
     const response = await openai.images.generate({
       prompt,
-      n: parseInt(amount, 5),
+      n: clampedAmount,
       size: resolution
     })
     return NextResponse.json(response.data)
