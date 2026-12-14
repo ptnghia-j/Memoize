@@ -1,6 +1,6 @@
 "use client"
 import React from 'react'
-import { Compass, Gamepad2, Image, LayoutDashboard, Library } from "lucide-react";
+import { Compass, Gamepad2, Image, LayoutDashboard, Library, Search } from "lucide-react";
 import { SidebarItem } from './sidebar-item'
 
 const appRoutes = [
@@ -13,6 +13,11 @@ const appRoutes = [
     icon: Library,
     label: "Collections",
     href: "/flashcard/collections",
+  },
+  {
+    icon: Search,
+    label: "Search",
+    href: "/flashcard/search",
   },
   {
     icon: Compass,
