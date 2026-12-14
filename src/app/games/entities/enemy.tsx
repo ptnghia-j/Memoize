@@ -36,6 +36,11 @@ export function generateEnemyComponents(k: KAPLAYCtx, pos: Vec2) {
 //   );
 // }
 
+// A destroyed game object (scene leave / respawn) loses its id, and Kaplay
+// throws on isColliding()/enterState() for it. k.wait() timers survive
+// destruction, so every awaited continuation must check liveness first.
+export const isEnemyAlive = (enemy: any) => typeof enemy.exists === "function" && enemy.exists();
+
 export function setEnemyAI({k, enemy} : {k: KAPLAYCtx, enemy: any}) {
   k.onUpdate(() => {
     switch (enemy.state) {
@@ -59,6 +64,8 @@ export function setEnemyAI({k, enemy} : {k: KAPLAYCtx, enemy: any}) {
     const idle = enemy.onStateEnter("idle", async () => {
       enemy.stop();
       await k.wait(waitTime);
+      if (!isEnemyAlive(enemy)) return;
+
       enemy.enterState(
         directionalStates[Math.floor(Math.random() * directionalStates.length)]
       );
@@ -68,7 +75,8 @@ export function setEnemyAI({k, enemy} : {k: KAPLAYCtx, enemy: any}) {
       // enemy.flipX = false;
       playAnimIfNotPlaying(enemy, "rabbit-right");
       await k.wait(waitTime);
-  
+      if (!isEnemyAlive(enemy)) return;
+
       if (enemy.isColliding("boundary")) {
         enemy.enterState("idle");
         return;
@@ -81,7 +89,8 @@ export function setEnemyAI({k, enemy} : {k: KAPLAYCtx, enemy: any}) {
       // enemy.flipX = true;
       playAnimIfNotPlaying(enemy, "rabbit-left");
       await k.wait(waitTime);
-  
+      if (!isEnemyAlive(enemy)) return;
+
       if (enemy.isColliding("boundary")) {
         enemy.enterState("idle");
         return;
@@ -93,7 +102,8 @@ export function setEnemyAI({k, enemy} : {k: KAPLAYCtx, enemy: any}) {
     const up = enemy.onStateEnter("up", async () => {
       playAnimIfNotPlaying(enemy, "rabbit-up");
       await k.wait(waitTime);
-  
+      if (!isEnemyAlive(enemy)) return;
+
       if (enemy.isColliding("boundary")) {
         enemy.enterState("idle");
         return;
@@ -105,7 +115,8 @@ export function setEnemyAI({k, enemy} : {k: KAPLAYCtx, enemy: any}) {
     const down = enemy.onStateEnter("down", async () => {
       playAnimIfNotPlaying(enemy, "rabbit-down");
       await k.wait(waitTime);
-  
+      if (!isEnemyAlive(enemy)) return;
+
       if (enemy.isColliding("boundary")) {
         enemy.enterState("idle");
         return;
