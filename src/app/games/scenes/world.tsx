@@ -2,7 +2,7 @@ import type { KAPLAYCtx } from "kaplay";
 import { colorizeBackground, drawBoundaries, drawTiles, fetchMapData } from "../lib/utils";
 import { generatePlayerComponents, setPlayerMovement } from "../entities/player";
 import { generateEnemyComponents } from "../entities/enemy";
-import { generateTicTacToeBoardComponents } from "../entities/ticTacToeBoard";
+import { generateTicTacToeBoardComponents, attachTicTacToeBoardLabel } from "../entities/ticTacToeBoard";
 import { light } from "../lib/helper";
 import { entities } from "../lib/helper";
 import { setEnemyAI } from "../entities/enemy";
@@ -60,6 +60,7 @@ export async function world(k: KAPLAYCtx) {
               object.height,
             )
           );
+          attachTicTacToeBoardLabel(k, board);
           board.onCollide("player", () => {
             if (board.state !== "idle") return;
             board.enterState("playing");
