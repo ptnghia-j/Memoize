@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef} from 'react'
 import kaplay, { KAPLAYCtx } from 'kaplay'
 import { world } from './scenes/world'
+import { ticTacToe } from './scenes/ticTacToe'
 import { loadSpriteHelper } from './lib/helper'
 
 const Canvas: React.FC = () => {
@@ -16,6 +17,10 @@ const Canvas: React.FC = () => {
 
   const useloadSpriteHelper = useCallback((k: KAPLAYCtx) => {
     loadSpriteHelper(k)
+  }, [])
+
+  const useTicTacToe = useCallback((k: KAPLAYCtx) => {
+    ticTacToe(k)
   }, [])
 
 	useEffect(() => {
@@ -35,6 +40,7 @@ const Canvas: React.FC = () => {
 
     const scenes = {
       world: useWorld,
+      ticTacToe: useTicTacToe,
 
     }
    
@@ -45,7 +51,7 @@ const Canvas: React.FC = () => {
     k.go("world")
 
   //  add k to the dependency to track when it changes
-	}, [useWorld, useloadSpriteHelper])
+	}, [useWorld, useloadSpriteHelper, useTicTacToe])
 
 	return <canvas ref={canvasRef}></canvas>
 
