@@ -2420,6 +2420,18 @@
                  "y":1087.96
                 }, 
                 {
+                 "height":32,
+                 "id":125,
+                 "name":"TicTacToe",
+                 "point":false,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":32,
+                 "x":648,
+                 "y":800
+                }, 
+                {
                  "height":0,
                  "id":119,
                  "name":"Enemy",

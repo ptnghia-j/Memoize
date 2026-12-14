@@ -2,11 +2,16 @@ import type { KAPLAYCtx } from "kaplay";
 import { colorizeBackground, drawBoundaries, drawTiles, fetchMapData } from "../lib/utils";
 import { generatePlayerComponents, setPlayerMovement } from "../entities/player";
 import { generateEnemyComponents } from "../entities/enemy";
+import { generateTicTacToeBoardComponents, attachTicTacToeBoardLabel } from "../entities/ticTacToeBoard";
 import { light } from "../lib/helper";
 import { entities } from "../lib/helper";
 import { setEnemyAI } from "../entities/enemy";
 
 export async function world(k: KAPLAYCtx) {
+  // this scene is re-entered via k.go after a tic-tac-toe session;
+  // without the reset, every visit would double the enemy roster
+  entities.enemies.length = 0;
+
   const time = new Date().getHours()
   if (time > 6 || time < 12)
     colorizeBackground({k, r:200, g: 255, b: 255})
@@ -44,6 +49,24 @@ export async function world(k: KAPLAYCtx) {
             k.opacity(0),
             object.name,
           ])
+        }
+
+        if (object.name === "TicTacToe") {
+          const board = k.add(
+            generateTicTacToeBoardComponents(
+              k,
+              k.vec2(object.x, object.y),
+              object.width,
+              object.height,
+            )
+          );
+          attachTicTacToeBoardLabel(k, board);
+          board.onCollide("player", () => {
+            if (board.state !== "idle") return;
+            board.enterState("playing");
+            k.go("ticTacToe");
+          });
+          continue;
         }
 
         if (object.name === "Enemy") {
