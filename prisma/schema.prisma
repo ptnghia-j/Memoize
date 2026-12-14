@@ -98,21 +98,33 @@ model Flashcard {
   position      Int
   isPublished   Boolean   @default(false)
 
-
   collectionId  String
   collection    Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
 
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
+  // SM-2 spaced-repetition state (null dueAt = new card, never studied)
+  easeFactor    Float     @default(2.5)
+  intervalDays  Int       @default(0)
+  repetitions   Int       @default(0)
+  dueAt         DateTime?
+  lastReviewedAt DateTime?
+
+  reviews       ReviewRecord[]
+
   @@index([collectionId])
 }
 
-model StripeCustomer {
-  id            String    @id @default(cuid())
-  userId        String    @unique
-  stripeId      String    @unique
-  
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+model ReviewRecord {
+  id           String    @id @default(cuid())
+  flashcardId  String
+  flashcard    Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+  userId       String
+  // Self-grade for the SM-2 scheduler: 0 again · 1 hard · 2 good · 3 easy
+  grade        Int
+  reviewedAt   DateTime  @default(now())
+
+  @@index([flashcardId])
+  @@index([userId])
 }

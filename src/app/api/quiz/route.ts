@@ -1,5 +1,19 @@
 import { NextResponse } from "next/server";
 
+// Open Trivia DB returns HTML-encoded strings. decodeURIComponent throws on a
+// stray "%", so degrade to the entity-replaced raw string instead.
+function decodeTriviaText(raw: string): string {
+  const entityReplaced = raw
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/&amp;/g, '&');
+  try {
+    return decodeURIComponent(entityReplaced);
+  } catch {
+    return entityReplaced;
+  }
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
@@ -25,12 +39,9 @@ export async function POST(req: Request) {
 
     // Format the questions for the frontend
     const formattedQuestions = data.results.map((q: any) => {
-      // Decode HTML entities (Open Trivia DB returns HTML-encoded strings)
-      const question = decodeURIComponent(q.question.replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&amp;/g, '&'));
-      const correctAnswer = decodeURIComponent(q.correct_answer.replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&amp;/g, '&'));
-      const incorrectAnswers = q.incorrect_answers.map((a: string) => 
-        decodeURIComponent(a.replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&amp;/g, '&'))
-      );
+      const question = decodeTriviaText(q.question);
+      const correctAnswer = decodeTriviaText(q.correct_answer);
+      const incorrectAnswers = q.incorrect_answers.map((a: string) => decodeTriviaText(a));
 
       // Mix options randomly
       const options = [...incorrectAnswers, correctAnswer].sort(() => Math.random() - 0.5);
@@ -39,7 +50,8 @@ export async function POST(req: Request) {
         question,
         options,
         answer: correctAnswer,
-        category: q.category,
+        // Rendered as plain text now, so entities must be decoded here.
+        category: decodeTriviaText(q.category),
         difficulty: q.difficulty,
       };
     });
@@ -55,5 +67,10 @@ export async function POST(req: Request) {
         { status: 500 }
       );
     }
+    // Never fall through silently — always answer the client.
+    return NextResponse.json(
+      { error: "Unknown error" },
+      { status: 500 }
+    );
   }
 }

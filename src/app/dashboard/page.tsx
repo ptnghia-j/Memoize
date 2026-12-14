@@ -1,9 +1,9 @@
-import { Navbar } from '@/components/navbar'
 import React from 'react'
 import { getAuthSession } from '@/lib/nextauth'
 import { redirect } from 'next/navigation'
 import CreateFlashCard from './_components/CreateFlashCard'
 import HistoryCard from './_components/HistoryCard'
+import DueTodayCard from './_components/DueTodayCard'
 import TrendingTopics from './_components/TrendingTopics'
 import RecentActivities from './_components/RecentActivities'
 import CreateQuiz from './_components/CreateQuiz'
@@ -17,6 +17,8 @@ export const metadata = {
 
 }
 
+// Shell chrome (navbar, sidebar, 3D content panel) lives in the root layout's
+// AppShell — this page renders only its grid content.
 const page = async (props: Props) => {
   const session = await getAuthSession()
   if (!session?.user) {
@@ -40,6 +42,24 @@ const page = async (props: Props) => {
 
   // Prepare data for HistoryCard
   const totalCollections = collections.length
+
+  // Due today: everything the review queue would serve — never-studied cards
+  // (null dueAt) plus anything scheduled for now or earlier.
+  const endOfToday = new Date()
+  endOfToday.setHours(23, 59, 59, 999)
+  const dueWhere = {
+    collection: { userId: session.user.id },
+    OR: [{ dueAt: null }, { dueAt: { lte: endOfToday } }],
+  }
+  const [dueCount, earliestDue] = await Promise.all([
+    prisma.flashcard.count({ where: dueWhere }),
+    // Earliest-due card drives the “start here” link into the review session.
+    prisma.flashcard.findFirst({
+      where: dueWhere,
+      orderBy: { dueAt: { sort: 'asc', nulls: 'first' } },
+      select: { collection: { select: { id: true, title: true } } },
+    }),
+  ])
 
   // Prepare data for RecentActivities (top 5)
   const recentCollections = collections.slice(0, 5)
@@ -65,33 +85,29 @@ const page = async (props: Props) => {
     .slice(0, 20) // Top 20 words
 
   return (
-    <div>
-      <Navbar session={session} sidebarVisible={false}/>
-      <main className="p-8 mx-auto max-w-7xl">
-        <div className="flex items center">
-          <h2 className="mr-2 text-3xl font-bold tracking-tighter">Dashboard</h2>
-        </div>
+    <div className="max-w-7xl mx-auto">
+      <div className="flex items center">
+        <h2 className="mr-2 text-3xl font-bold tracking-tighter">Dashboard</h2>
+      </div>
 
-        <div className = "grid gap-4 mt-4 md:grid-cols-2">
-          <CreateFlashCard />
-          <HistoryCard totalCollections={totalCollections} />
-        </div>
+      <div className="grid gap-4 mt-4 md:grid-cols-2">
+        <CreateFlashCard />
+        <DueTodayCard
+          dueCount={dueCount}
+          earliestCollection={earliestDue?.collection ?? null}
+        />
+        <HistoryCard totalCollections={totalCollections} />
+      </div>
 
-        <div className = "grid gap-4 mt-4 md:grid-cols-2">
-          <CreateQuiz />
-          <GameWorld />
-        </div>
+      <div className="grid gap-4 mt-4 md:grid-cols-2">
+        <CreateQuiz />
+        <GameWorld />
+      </div>
 
-        <div className="grid gap-4 mt-4 md:grid-cols-2 lg:grid-cols-7"> 
-          <TrendingTopics formattedTopics={formattedTopics} />
-          <RecentActivities recentCollections={recentCollections} />
-        </div>
-
-        
-
-
-      </main>
-      
+      <div className="grid gap-4 mt-4 md:grid-cols-2 lg:grid-cols-7">
+        <TrendingTopics formattedTopics={formattedTopics} />
+        <RecentActivities recentCollections={recentCollections} />
+      </div>
     </div>
   )
 }

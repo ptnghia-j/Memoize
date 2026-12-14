@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils'
 import { ThemeProvider } from '@/components/providers/theme-provider'
 import { ToasterProvider } from '@/components/providers/toaster-provider'
 import { SpeedInsights } from "@vercel/speed-insights/next"
+import { AppShell } from '@/components/app-shell'
+import { getAuthSession } from '@/lib/nextauth'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -27,15 +29,16 @@ export const metadata: Metadata = {
   }
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }:{
   children: React.ReactNode
 }) {
-  
+  const session = await getAuthSession()
+
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={cn(inter.className, "antialiased min-h-screen pt-16") }>
+      <body className={cn(inter.className, "antialiased min-h-screen")}>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
@@ -44,7 +47,9 @@ export default function RootLayout({
           storageKey='memoize-theme'
         >
           <ToasterProvider />
-          {children}
+          <AppShell session={session}>
+            {children}
+          </AppShell>
         </ThemeProvider>
         <SpeedInsights />
       </body>

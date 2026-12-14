@@ -2,7 +2,16 @@ import { Heading } from '@/app/(marketing)/_components/heading';
 import { render } from '@testing-library/react';
 
 describe('Heading', () => {
-  it('With a valid session, showing button to route to dashboard', () => {
+  // Without a session the CTA is a sign-in button.
+  it('with no session, showing a button asking for signing in', () => {
+    const session = null;
+
+    const header = render(<Heading session={session} />);
+    expect(header.getByRole("button", { name: "Get Started — It's Free" })).toBeInTheDocument();
+  });
+
+  // With a session the CTA swaps to a navigation menu into the dashboard.
+  it('with a valid session, showing navigation to route to the dashboard', () => {
     const session = {
       user: {
         id: "1",
@@ -10,25 +19,9 @@ describe('Heading', () => {
         email: '',
       },
       expires: '',
-    }
-    
+    } as any;
+
     const header = render(<Heading session={session} />);
-    // expect to seen a Button show text "Enter Memoize"
-    expect(header.getByText("Enter Memoize")).toBeInTheDocument();
-    // to expect to see a link component with href="/dashboard"
-    expect(header.getByRole("link", {name: "Enter Memoize"})).toHaveAttribute("href", "/dashboard");
-
-    
+    expect(header.getByText("Enter Dashboard")).toBeInTheDocument();
   });
-
-  // without session, expect to see a button show text "Sign in"
-  it('with no session, showing button asking for signing in', () => {
-    const session = null;
-    
-    const header = render(<Heading session={session} />);
-    // expect to seen a button show text "Enter Memoize"
-    expect(header.getByText("Sign in")).toBeInTheDocument();
-    // expect 
-  });
-}); 
-
+});
