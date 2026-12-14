@@ -2408,6 +2408,18 @@
                  "y":864.589
                 }, 
                 {
+                 "height":32,
+                 "id":900,
+                 "name":"QuizPortal",
+                 "point":false,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":32,
+                 "x":620,
+                 "y":896
+                }, 
+                {
                  "height":0,
                  "id":118,
                  "name":"Enemy",

@@ -7,7 +7,7 @@ import { light } from "../lib/helper";
 import { entities } from "../lib/helper";
 import { setEnemyAI } from "../entities/enemy";
 
-export async function world(k: KAPLAYCtx) {
+export async function world(k: KAPLAYCtx, onQuizStart: () => void) {
   // this scene is re-entered via k.go after a tic-tac-toe session;
   // without the reset, every visit would double the enemy roster
   entities.enemies.length = 0;
@@ -69,6 +69,27 @@ export async function world(k: KAPLAYCtx) {
           continue;
         }
 
+        if (object.name === "QuizPortal") {
+          const quizPortal = map.add([
+            k.pos(object.x, object.y),
+            k.rect(object.width, object.height),
+            // A purple shimmer marks the portal; a kaplay area keeps the
+            // trigger passive so the player never bounces off it.
+            k.color(160, 102, 255),
+            k.opacity(0.35),
+            k.outline(2, k.rgb(216, 180, 254)),
+            k.area(),
+            "quizPortal",
+          ]);
+          quizPortal.add([
+            k.text("Quiz", { size: 10 }),
+            k.color(255, 255, 255),
+            k.opacity(1),
+            k.pos(2, 10),
+          ]);
+          continue;
+        }
+
         if (object.name === "Enemy") {
           const enemy = map.add(
             generateEnemyComponents(k, k.vec2(object.x, object.y))
@@ -110,6 +131,10 @@ export async function world(k: KAPLAYCtx) {
   setPlayerMovement(k, entities.player)
   entities.player.onCollide("dashboard", () => window.location.href = "/dashboard");
   entities.player.onCollide("imageGen", () => window.location.href = "/flashcard/generatedImages");
+  // The portal opens the in-game quiz overlay instead of navigating away.
+  entities.player.onCollide("quizPortal", () => {
+    if (!entities.quizActive) onQuizStart();
+  });
 
 
   for (const enemy of entities.enemies) {

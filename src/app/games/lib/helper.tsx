@@ -282,6 +282,8 @@ export function drawTilesHelper(k: KAPLAYCtx, map: GameObj, layer: any, pos: Vec
 export const entities = {
   player: Object(),
   enemies: [Object()],
+  // True while the quiz overlay is open: movement and world key handlers park.
+  quizActive: false,
 };
 
 export function light(k: KAPLAYCtx) {

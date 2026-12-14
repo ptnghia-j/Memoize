@@ -1,5 +1,6 @@
 import { KAPLAYCtx, Vec2, GameObj} from "kaplay";
 import { anyOfKeysPressed, playAnimIfNotPlaying } from "../lib/utils";
+import { entities } from "../lib/helper";
 
 export function generatePlayerComponents(k: KAPLAYCtx, pos: Vec2) {
   return [
@@ -21,7 +22,8 @@ export function generatePlayerComponents(k: KAPLAYCtx, pos: Vec2) {
 }
 export function setPlayerMovement(k: KAPLAYCtx, player: GameObj) {
   k.onKeyDown((key) => {
-    
+    if (entities.quizActive) return;
+
     if (["left", "a"].includes(key) && !anyOfKeysPressed(k, ["up", "w", "down", "s"])) {
       playAnimIfNotPlaying(player, "player-left")
       player.move(-player.speed, 0);
