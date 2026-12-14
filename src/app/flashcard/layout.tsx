@@ -1,34 +1,16 @@
-import { Navbar } from "@/components/navbar"
 import { getAuthSession } from "@/lib/nextauth"
 import { redirect } from "next/navigation"
-import { Sidebar } from "@/components/sidebar"
 
+// Shell chrome (navbar, sidebar, 3D content panel) lives in the root layout's
+// AppShell — this layout only guards the authenticated area.
 const FlashcardLayout = async ({ children } : {children : React.ReactNode}) => {
   const session = await getAuthSession()
-  const sidebarVisible = true;
 
   if (!session?.user) {
     return redirect('/')
   }
-  
-  return (
-    <div className="h-full">
-      <div className="h-full md:pl-56">
-        <Navbar session = {session} sidebarVisible= {sidebarVisible}/>
-      </div>
-      <div className="hidden md:flex h-full w-56 flex-col fixed inset-y-0 z-50">
-        <Sidebar />
-      </div>
 
-     
-      
-      <main className="md:pl-56 h-full pt-20">
-        {children}
-
-      </main>
-      
-    </div>
-  )
+  return <>{children}</>
 }
 
 export default FlashcardLayout
