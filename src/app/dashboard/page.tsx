@@ -42,24 +42,20 @@ const page = async (props: Props) => {
   // Prepare data for HistoryCard
   const totalCollections = collections.length
 
-  // Due today: the user's cards scheduled for now or earlier (null dueAt = never
-  // studied; those are picked up by the review queue, not counted as due today).
+  // Due today: everything the review queue would serve — never-studied cards
+  // (null dueAt) plus anything scheduled for now or earlier.
   const endOfToday = new Date()
   endOfToday.setHours(23, 59, 59, 999)
+  const dueWhere = {
+    collection: { userId: session.user.id },
+    OR: [{ dueAt: null }, { dueAt: { lte: endOfToday } }],
+  }
   const [dueCount, earliestDue] = await Promise.all([
-    prisma.flashcard.count({
-      where: {
-        collection: { userId: session.user.id },
-        dueAt: { lte: endOfToday },
-      },
-    }),
+    prisma.flashcard.count({ where: dueWhere }),
     // Earliest-due card drives the “start here” link into the review session.
     prisma.flashcard.findFirst({
-      where: {
-        collection: { userId: session.user.id },
-        dueAt: { lte: endOfToday },
-      },
-      orderBy: { dueAt: 'asc' },
+      where: dueWhere,
+      orderBy: { dueAt: { sort: 'asc', nulls: 'first' } },
       select: { collection: { select: { id: true, title: true } } },
     }),
   ])
