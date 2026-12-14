@@ -50,7 +50,8 @@ export async function POST(req: Request) {
         question,
         options,
         answer: correctAnswer,
-        category: q.category,
+        // Rendered as plain text now, so entities must be decoded here.
+        category: decodeTriviaText(q.category),
         difficulty: q.difficulty,
       };
     });

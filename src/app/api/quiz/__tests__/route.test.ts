@@ -40,6 +40,7 @@ describe("POST /api/quiz", () => {
     expect(json.questions).toHaveLength(1);
     // Malformed percent escapes degrade to the entity-replaced raw string.
     expect(json.questions[0].question).toBe(questionWithBarePercent);
+    expect(json.questions[0].category).toBe("Math");
   });
 
   it("decodes HTML entities in answers", async () => {
@@ -48,7 +49,7 @@ describe("POST /api/quiz", () => {
         question: "He said &quot;hello&quot;",
         correct_answer: "A &amp; B",
         incorrect_answers: ["C &#039; D"],
-        category: "General",
+        category: "Science &amp; Nature",
         difficulty: "easy",
       },
     ]) as unknown as typeof fetch;
@@ -59,5 +60,7 @@ describe("POST /api/quiz", () => {
     const json = await res.json();
     expect(json.questions[0].question).toBe('He said "hello"');
     expect(json.questions[0].answer).toBe("A & B");
+    // The category chip renders plain text, so its entity must be decoded.
+    expect(json.questions[0].category).toBe("Science & Nature");
   });
 });
