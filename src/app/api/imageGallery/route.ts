@@ -2,9 +2,17 @@ import OpenAI from 'openai';
 import { NextResponse } from 'next/server';
 import { getAuthSession } from '@/lib/nextauth';
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY, // This is the default and can be omitted
-});
+// Instantiated lazily inside the handler: a module-scope `new OpenAI()`
+// throws at build time (page-data collection) whenever OPENAI_API_KEY is
+// not configured in the build environment.
+function getOpenAI(): OpenAI {
+  if (!process.env.OPENAI_API_KEY) {
+    throw new Error("OPENAI_API_KEY is not configured");
+  }
+  return new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY,
+  });
+}
 
 export async function POST(
   req: Request
@@ -34,7 +42,7 @@ export async function POST(
     const parsedAmount = parseInt(amount, 10);
     const clampedAmount = Math.min(5, Math.max(1, Number.isNaN(parsedAmount) ? 1 : parsedAmount));
 
-    const response = await openai.images.generate({
+    const response = await getOpenAI().images.generate({
       prompt,
       n: clampedAmount,
       size: resolution
@@ -43,6 +51,15 @@ export async function POST(
 
   }
   catch (error) {
-    return new NextResponse("[Image error]", { status: 500 })
+    // Surface the cause instead of swallowing it: a missing API key is
+    // configuration, everything else is reported to the server logs.
+    if (error instanceof Error && error.message.includes("OPENAI_API_KEY")) {
+      return NextResponse.json(
+        { error: "Image generation is not configured" },
+        { status: 503 }
+      );
+    }
+    console.error("[imageGallery] generation failed:", error);
+    return NextResponse.json({ error: "Image generation failed" }, { status: 500 });
   }
 }

@@ -28,7 +28,11 @@ function makeRequest(body: Record<string, unknown>) {
 
 describe("POST /api/imageGallery", () => {
   beforeEach(() => {
-    jest.resetAllMocks();
+    // clearAllMocks: clears calls without wiping the mocked OpenAI
+    // constructor implementation, which the route builds per request.
+    jest.clearAllMocks();
+    // The route guards on this key before instantiating its client.
+    process.env.OPENAI_API_KEY = "test-key";
     mockGetAuthSession.mockResolvedValue({ user: { id: "user-1" } });
     mockGenerate.mockResolvedValue({ data: [] });
   });
@@ -57,5 +61,14 @@ describe("POST /api/imageGallery", () => {
     expect(mockGenerate).toHaveBeenCalledWith(
       expect.objectContaining({ n: 5 })
     );
+  });
+
+  it("answers 503 when OPENAI_API_KEY is not configured", async () => {
+    delete process.env.OPENAI_API_KEY;
+
+    const res = await POST(makeRequest({ prompt: "cat", amount: "1" }));
+
+    expect(res.status).toBe(503);
+    expect(mockGenerate).not.toHaveBeenCalled();
   });
 });
