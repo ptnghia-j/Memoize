@@ -44,7 +44,7 @@ export const AppShell = ({
             every route change — the Z-axis transition. Chrome stays stable. */}
         <main
           key={pathname}
-          className="shell-panel-enter min-h-screen pt-20 px-4 md:px-8 pb-8"
+          className="shell-panel-enter min-h-screen pt-20 px-4 md:px-8 md:pl-64 pb-8"
         >
           {children}
         </main>
