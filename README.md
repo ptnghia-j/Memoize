@@ -1,68 +1,70 @@
-# CPSC 491 Project - Memoize
-## Web Application Project
+# Memoize
 
-### Summary
-This web application utilizes state- of-the-art AI technology to create content for games using user-generated note cards. The app allows users to create note cards for memorization, which will be used as inputs to the game engine. Game layout will be at the center of the application. Users can nagivate through a game map to segue between tabs and functionality that the app offers.
+[![CI](https://github.com/ptnghia-j/Memoize/actions/workflows/ci.yml/badge.svg)](https://github.com/ptnghia-j/Memoize/actions/workflows/ci.yml) · [Live app](https://memoize-rho.vercel.app)
 
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+Memoize turns your notes into flashcards, schedules them with spaced repetition, and lets you drill them from inside a 2D game world. Build a collection, review what's due each day, and the SM-2 algorithm spaces every card further out each time you recall it easily.
 
-### Tech stack
-#### Front End:
-> React, Typescript, Tailwind CSS, Shadcn-ui, Kaboom JS(game engine)
-#### Back End:
-> PlanetScale (Database), Typescript, Prisma, OpenAI DallE
+![Memoize dashboard](public/demo1.png)
 
-### Detail Functionalities [to be updated]
-As of version 0.0.1 a (fractional) work-in-progress deliverables. In this version,
-1. User can sign in and authenticate with Google
-2. User can generate AI images using OpenAI's DALL·E image model
-3. User can browse around the game world map
-4. User can upload and create cards (not yet able to fully see them)
-5. Routing between tabs and game world map has been implemented to certain expectation
+## What it does
 
-![Demo 1](/public/demo1.png)
+**A study loop that actually schedules.** Flip a card, grade yourself (again / hard / good / easy), and Memoize records the review and computes the next interval per card. The dashboard counts what's due today, and the statistics page shows review activity over the last two weeks, grade distribution, cards learned, and mastery per collection — with plain-language feedback on what needs attention.
 
-![Demo 2](/public/game_world_night.png)
+**Quizzes made from your own cards.** The quiz generator turns your flashcards into multiple-choice questions — across everything, or from a collection you pick — with per-question feedback and a final score.
 
+**A game world worth visiting.** An explorable 2D world where a portal starts a flashcard quiz and a tic-tac-toe board pits you against a full-minimax AI that never loses. Enemy characters wander, and the world is where study and play meet.
 
+**Collections, cards, and search.** Create collections, add cards with uploaded images, drag to reorder, and search across everything you own.
 
-> For remaining planned works, please refer to project tab of the repository.
-> Issues that have been closed, have been tested to meet requirements specified in the documentation.
+**AI-generated images.** Illustrate cards with OpenAI's image models — optional, and the app degrades gracefully without a key.
 
-### Check out the current version on Vercel
-```
-Copy & paste: https://memoize-rho.vercel.app 
-```
-or 
-```
-click the link below the About text on the right
-```
+**A shell that stays out of the way.** The app runs inside a CSS 3D perspective shell with animated route transitions, dark mode, a mobile drawer, and reduced-motion fallbacks. No 3D rendering dependency — just CSS.
 
+![Game world](public/game_world_day.png)
 
-### Check out the current version locally
+## Tech stack
 
-1. Clone the repository to local machine
-```
-cd [desired local directory]
-git clone https://github.com/ptnghia-j/Memoize.git
-```
+Next.js (App Router) · React · TypeScript · Tailwind CSS · shadcn/ui · Kaplay · Prisma · PostgreSQL · NextAuth (Google sign-in) · UploadThing · OpenAI
 
-2. Download dependencies required for the application
-Either 
-```
-npm install or
-yarn install or 
-```
-any equivalent command
+## Run it locally
 
-3. Run the application locally
-```
-npm run dev
-Open [http://localhost:3000](http://localhost:3000) in a browser to see the result.
-```
+**Prerequisites:** Node.js 20 or later, npm, a PostgreSQL database, and a Google OAuth app for sign-in.
 
-4. Check current automated tests
-```
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/ptnghia-j/Memoize.git
+   cd Memoize
+   ```
+
+2. Install dependencies:
+
+   ```bash
+   npm install --legacy-peer-deps
+   ```
+
+   The `--legacy-peer-deps` flag is required for now: a drag-and-drop dependency has not yet declared React 19 peer support, and plain `npm install` fails with an ERESOLVE error.
+
+3. Configure environment variables in `.env` (see [`.env.example`](.env.example)). The app needs `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `NEXTAUTH_SECRET` at minimum. Image generation needs an `OPENAI_API_KEY`, and uploads need an `UPLOADTHING_TOKEN`.
+
+4. Apply the database schema:
+
+   ```bash
+   npx prisma db push
+   ```
+
+5. Start the dev server:
+
+   ```bash
+   npm run dev
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000).
+
+## Testing
+
+```bash
 npm test
 ```
 
+The Jest suite covers the scheduler, API routes, and game logic. GitHub Actions runs it on every pull request into `main`.
