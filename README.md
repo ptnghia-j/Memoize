@@ -40,11 +40,8 @@ Next.js (App Router) · React · TypeScript · Tailwind CSS · shadcn/ui · Kapl
 2. Install dependencies:
 
    ```bash
-   npm install --legacy-peer-deps
+   npm install
    ```
-
-   The `--legacy-peer-deps` flag is required for now: a drag-and-drop dependency has not yet declared React 19 peer support, and plain `npm install` fails with an ERESOLVE error.
-
 3. Configure environment variables in `.env` (see [`.env.example`](.env.example)). The app needs `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `NEXTAUTH_SECRET` at minimum. Image generation needs an `OPENAI_API_KEY`, and uploads need an `UPLOADTHING_TOKEN`.
 
 4. Apply the database schema:
